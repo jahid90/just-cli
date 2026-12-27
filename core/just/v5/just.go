@@ -9,7 +9,7 @@ import (
 
 	"github.com/fatih/color"
 	"github.com/jahid90/just/core/misc"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 )
 
 // Just A type representing a v5 just config

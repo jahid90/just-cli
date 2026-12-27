@@ -4,10 +4,10 @@ import (
 	"errors"
 
 	"github.com/jahid90/just/core/file/text"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 )
 
-// ParseJSON Parses yaml data into the container
+// ParseYaml Parses yaml data into the container
 func ParseYaml(data []byte, container interface{}) error {
 	err := yaml.Unmarshal(data, container)
 	if err != nil {
