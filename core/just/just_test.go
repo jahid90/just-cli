@@ -3,6 +3,9 @@ package just
 import (
 	"path/filepath"
 	"testing"
+
+	"github.com/jahid90/just/core/file/yaml"
+	v6 "github.com/jahid90/just/core/just/v6"
 )
 
 func TestGetApiSupportedAndUnsupportedVersions(t *testing.T) {
@@ -44,8 +47,19 @@ func TestV6ApiFormatAndShowCommand(t *testing.T) {
 	if _, err := api.Format("json"); err != nil {
 		t.Fatalf("expected json Format to succeed: %v", err)
 	}
-	if _, err := api.Format("yaml"); err != nil {
+	formattedYaml, err := api.Format("yaml")
+	if err != nil {
 		t.Fatalf("expected yaml Format to succeed: %v", err)
+	}
+	var roundTrip v6.Just
+	if err := yaml.ParseYaml(formattedYaml, &roundTrip); err != nil {
+		t.Fatalf("expected formatted yaml to unmarshal cleanly: %v", err)
+	}
+	if roundTrip.Version != "6" {
+		t.Fatalf("expected round-tripped version %q, got %q", "6", roundTrip.Version)
+	}
+	if len(roundTrip.Commands) == 0 {
+		t.Fatal("expected round-tripped v6 config to preserve commands")
 	}
 	if _, err := api.Format("toml"); err == nil {
 		t.Fatal("expected error for unsupported format")
