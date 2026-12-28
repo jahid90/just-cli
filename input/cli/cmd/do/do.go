@@ -1,11 +1,13 @@
 package do
 
 import (
+	"context"
 	"fmt"
+	"os"
 
 	"github.com/jahid90/just/core/just"
 	"github.com/jahid90/just/core/just/api"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 // Cmd A sub-command that prints a greeting
@@ -52,42 +54,40 @@ func Cmd() *cli.Command {
 				Usage:   "Keep going even if some steps fail",
 			},
 		},
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, cmd *cli.Command) error {
 
 			// no args and no flags set; this means just the base command was run; show help and exit
-			if c.Args().Len() == 0 && c.NumFlags() == 0 {
-				cli.ShowAppHelp(c)
-
-				return nil
+			if cmd.Args().Len() == 0 && cmd.NumFlags() == 0 {
+				return cli.ShowRootCommandHelp(cmd)
 			}
 
 			// get the config file name
-			configFile, err := getConfigFileName(c)
+			configFile, err := getConfigFileName(cmd)
 			if err != nil {
 				return err
 			}
 
 			// get the api client
-			ctx := generateContext(c)
-			api, err := just.GetApi(configFile, ctx)
+			apiCtx := generateContext(cmd)
+			api, err := just.GetApi(configFile, apiCtx)
 			if err != nil {
 				return err
 			}
 
 			// handle flags
-			err = handleFlags(c, api)
+			err = handleFlags(cmd, api)
 			if err != nil {
 				return err
 			}
 
 			// return if there are no args to run
-			if c.Args().Len() == 0 {
+			if cmd.Args().Len() == 0 {
 				return nil
 			}
 
 			// TODO pass vars passed in cli to execute
 			// run the command corresponding to the alias
-			err = api.Execute(c.Args().First())
+			err = api.Execute(cmd.Args().First())
 			if err != nil {
 				return err
 			}
@@ -97,20 +97,24 @@ func Cmd() *cli.Command {
 	}
 }
 
-func generateContext(c *cli.Context) *api.Context {
+func generateContext(cmd *cli.Command) *api.Context {
 	ctx := api.NewApiContext()
 
-	if c.Bool("skip-failures") {
+	if cmd.Bool("skip-failures") {
 		ctx.WithSkipFailures()
 	}
 
 	return ctx
 }
 
-func handleFlags(c *cli.Context, api *api.JustApi) error {
+func handleFlags(cmd *cli.Command, api *api.JustApi) error {
+	w := cmd.Root().Writer
+	if w == nil {
+		w = os.Stdout
+	}
 
 	// handle list flag
-	if c.Bool("list") {
+	if cmd.Bool("list") {
 
 		// doesn't return anything yet
 		_, err := api.ShowListing(false)
@@ -122,7 +126,7 @@ func handleFlags(c *cli.Context, api *api.JustApi) error {
 	}
 
 	// handle list short flag
-	if c.Bool("short") {
+	if cmd.Bool("short") {
 		_, err := api.ShowListing(true)
 		if err != nil {
 			return err
@@ -132,36 +136,36 @@ func handleFlags(c *cli.Context, api *api.JustApi) error {
 	}
 
 	// handle output flag
-	if len(c.String("output")) != 0 {
+	if len(cmd.String("output")) != 0 {
 
-		formatted, err := api.Format(c.String("output"))
+		formatted, err := api.Format(cmd.String("output"))
 		if err != nil {
 			return err
 		}
 
-		fmt.Println(string(formatted))
+		fmt.Fprintln(w, string(formatted))
 
 		return nil
 	}
 
-	// if c.Bool("convert") {
+	// if cmd.Bool("convert") {
 	// 	converted, err := api.Convert()
 	// 	if err != nil {
 	// 		return err
 	// 	}
 
-	// 	fmt.Println(string(converted))
+	// 	fmt.Fprintln(w, string(converted))
 
 	// 	return nil
 	// }
 
-	if len(c.String("command")) != 0 {
-		command, err := api.ShowCommand(c.String("command"))
+	if len(cmd.String("command")) != 0 {
+		command, err := api.ShowCommand(cmd.String("command"))
 		if err != nil {
 			return err
 		}
 
-		fmt.Println(command)
+		fmt.Fprintln(w, command)
 
 		return nil
 	}
