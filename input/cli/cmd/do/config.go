@@ -5,13 +5,13 @@ import (
 
 	"github.com/jahid90/just/core/file/text"
 	"github.com/jahid90/just/core/logger"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
-func getConfigFileName(ctx *cli.Context) (string, error) {
+func getConfigFileName(cmd *cli.Command) (string, error) {
 	var configFileName string
 
-	configFileName = ctx.String("config-file")
+	configFileName = cmd.String("config-file")
 	if len(configFileName) != 0 {
 		return configFileName, nil
 	}
